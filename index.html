@@ -48,6 +48,19 @@ label{display:block;font-weight:800;margin:20px 0 8px}
 .list>.note{grid-column:1/-1}
 #app.narrow{max-width:560px}
 }
+#app.wide{max-width:1400px}
+.board{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;align-items:flex-start;padding-bottom:12px}
+.col{flex:0 0 min(280px,82%);scroll-snap-align:start;background:#efeeea;border-radius:18px;padding:12px}
+.col h2{font-size:16px;margin:2px 4px 10px}.col h3{font-size:13px;margin:12px 4px 6px;color:#55555b}
+.group{min-height:60px}
+.note-card{background:#fff;border-radius:14px;border-top:5px solid;margin-bottom:8px;box-shadow:0 1px 4px #0001;cursor:grab}
+.open{display:block;width:100%;text-align:left;padding:12px 12px 4px}.open p{font-size:15px;font-weight:700;line-height:1.45;margin-bottom:4px}
+.open img{width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.vote{display:block;margin:0 0 8px auto;margin-right:8px;border:1px solid #dcdbd5;border-radius:99px;padding:6px 14px;font-size:13px;white-space:pre}
+.vote[aria-pressed=true]{background:#1b1b1f;color:#fff}
+.add,.first{width:100%;padding:12px;border-radius:12px;border:1.5px dashed #bbbab3;font-size:14px;font-weight:700;margin-top:6px}
+.col.new input{margin-bottom:4px}
+.fab{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;background:#FF5A2C;color:#fff;font-size:30px;display:grid;place-items:center;text-decoration:none;box-shadow:0 6px 16px #ff5a2c66}
 </style>
 </head>
 <body>
@@ -85,45 +98,61 @@ function cardButton(c){
     h("div",null,h("small",null,path(c)),h("p",null,c.title),h("small",null,c.by+" · 이어 붙임 "+kids(c.id).length)),
     c.photo&&h("img",{src:c.photo,alt:""}));
 }
-function tabs(on){
-  const a=(href,text)=>h("a",{href,textContent:text,ariaCurrent:on===href?"page":null});
-  return h("nav",{className:"tabs"},a("#list","아이디어"),a("#map","분류 지도"),
-    h("a",{className:"fab",href:"#new",textContent:"＋",ariaLabel:"아이디어 올리기"}));
-}
 
-function listView(){
-  const box=h("div",{className:"list"});
+let boardX=0;
+function move(id,big,small){
+  const c=S.cards.find(x=>x.id===id); if(!c) return;
+  c.big=big; c.small=small; save(); render();
+}
+function note(c){
+  const n=(c.votes||0);
+  return h("div",{className:"note-card",draggable:true,style:"border-top-color:"+(c.big?color(c.big):"#bbbab3"),
+      ondragstart:e=>e.dataTransfer.setData("text/plain",c.id)},
+    h("button",{className:"open",onclick:()=>go("#card/"+c.id)},c.photo&&h("img",{src:c.photo,alt:""}),h("p",null,c.title),
+      h("small",null,c.by+(kids(c.id).length?" · 이어 붙임 "+kids(c.id).length:""))),
+    h("button",{className:"vote",ariaPressed:String(!!c.voted),textContent:"+1"+(n?"  "+n:""),onclick:()=>{
+      c.voted=!c.voted; c.votes=n+(c.voted?1:-1); save(); render();}}));
+}
+function drop(el,big,small){
+  el.ondragover=e=>e.preventDefault();
+  el.ondrop=e=>{e.preventDefault();e.stopPropagation();move(e.dataTransfer.getData("text/plain"),big,small);};
+  return el;
+}
+function boardView(){
+  const board=h("div",{className:"board",onscroll:e=>{boardX=e.target.scrollLeft;}});
+  const names=[...Object.keys(S.cats),""];
   const draw=()=>{
-    const found=S.cards.filter(c=>match(c,filter)&&[c.title,c.by,path(c)].join(" ").toLowerCase().includes(q.toLowerCase()));
-    box.replaceChildren(...(found.length?found.map(cardButton):[h("p",{className:"note"},"여기는 아직 비어 있어요. ＋를 눌러 첫 아이디어를 남겨 보세요.")]));
+    const found=S.cards.filter(c=>[c.title,c.by,path(c)].join(" ").toLowerCase().includes(q.toLowerCase()));
+    board.replaceChildren(...names.map(b=>{
+      const mine=found.filter(c=>c.big===b), subs=b?S.cats[b]:[];
+      return drop(h("section",{className:"col"},
+        h("h2",{style:b?"color:"+color(b):""},(b||"아직 분류 안 됨")+" "+mine.length),
+        mine.filter(c=>!subs.includes(c.small)).map(note),
+        subs.map(s=>{
+          const list=mine.filter(c=>c.small===s);
+          return drop(h("div",{className:"group"},h("h3",null,s),
+            list.length?list.map(note):!q&&h("button",{className:"first",textContent:"＋ 첫 아이디어",
+              onclick:()=>go("#new/"+encodeURIComponent(b)+"/"+encodeURIComponent(s))})),b,s);
+        }),
+        h("button",{className:"add",textContent:"＋ 붙이기",onclick:()=>go("#new/"+encodeURIComponent(b))})),b,"");
+    }),newColumn());
   };
-  const chip=(text,f,on)=>h("button",{className:"chip",ariaPressed:String(on),textContent:text,onclick:()=>{filter=f;render();}});
-  const count=f=>S.cards.filter(c=>match(c,f)).length;
+  const jump=i=>board.children[i].scrollIntoView({behavior:"smooth",inline:"start",block:"nearest"});
   draw();
+  requestAnimationFrame(()=>{board.scrollLeft=boardX;});
   return [h("div",{className:"over"},"3월 · 길 찾기"),h("h1",null,PROBLEM),
     h("input",{type:"search",placeholder:"아이디어 검색",ariaLabel:"아이디어 검색",value:q,oninput:e=>{q=e.target.value;draw();}}),
-    h("div",{className:"chips"},chip("전체 "+S.cards.length,null,!filter),
-      Object.keys(S.cats).map(b=>chip(b+" "+count({big:b}),{big:b},filter?.big===b&&filter.small===undefined)),
-      filter&&(filter.small!==undefined||!filter.big)&&chip((filter.small||"분류 안 됨")+" ✕",null,true)),
-    box,
-    h("p",{className:"note"},"시험판입니다. 올린 내용은 이 기기의 브라우저에만 저장돼요."),
+    h("div",{className:"chips"},names.map((b,i)=>h("button",{className:"chip",textContent:b||"분류 안 됨",onclick:()=>jump(i)}))),
+    board,
+    h("p",{className:"note"},"시험판입니다. 올린 내용과 +1은 이 기기의 브라우저에만 저장돼요."),
     S.cards.some(c=>c.example)&&h("button",{className:"back",textContent:"예시 카드 모두 지우기",onclick:()=>{S.cards=S.cards.filter(c=>!c.example);save();render();}}),
-    tabs("#list")];
+    h("a",{className:"fab",href:"#new",textContent:"＋",ariaLabel:"아이디어 올리기"})];
 }
-
-function mapView(){
-  const max=Math.max(1,...Object.entries(S.cats).flatMap(([b,ss])=>ss.map(s=>S.cards.filter(c=>c.big===b&&c.small===s).length)));
-  const open=f=>{filter=f;q="";go("#list");};
-  return [h("div",{className:"over"},"분류 지도 · 아이디어 "+S.cards.length),h("h1",null,"어느 가지가 아직 비어 있을까?"),
-    Object.entries(S.cats).map(([b,ss])=>h("div",{className:"branch"},
-      h("button",{className:"row head",onclick:()=>open({big:b})},h("span",{style:"width:auto;color:"+color(b)},"■ "+b),String(S.cards.filter(c=>c.big===b).length)),
-      ss.map(s=>{
-        const n=S.cards.filter(c=>c.big===b&&c.small===s).length;
-        return h("button",{className:"row",onclick:()=>n?open({big:b,small:s}):go("#new/"+encodeURIComponent(b)+"/"+encodeURIComponent(s))},
-          h("span",null,s),h("i",null,h("b",{style:`width:${n/max*100}%;background:${color(b)}`})),n?String(n):"＋ 첫 아이디어");
-      }))),
-    h("button",{className:"branch row head",onclick:()=>open({big:""})},h("span",{style:"width:auto"},"아직 분류 안 됨"),S.cards.filter(c=>!c.big).length+" ›"),
-    tabs("#map")];
+function newColumn(){
+  const i=h("input",{placeholder:"새 대주제",maxLength:12,ariaLabel:"새 대주제 칸"});
+  const add=()=>{const v=i.value.trim(); if(v){S.cats[v]??=[];save();render();}};
+  i.onkeydown=e=>{if(e.key==="Enter")add();};
+  return h("section",{className:"col new"},i,h("button",{className:"add",textContent:"칸 추가",onclick:add}));
 }
 
 function shrink(file){
@@ -188,9 +217,13 @@ function formView({old,parent,big="",small=""}){
 function cardView(c){
   const parent=S.cards.find(x=>x.id===c.parent);
   let armed=false;
-  return [h("button",{className:"back",textContent:"‹ 목록",onclick:()=>go("#list")}),
+  return [h("button",{className:"back",textContent:"‹ 보드",onclick:()=>go("#list")}),
     h("div",{className:"over"},path(c)),h("h1",null,c.title),
     h("small",null,c.by+" · "+c.date),
+    h("label",null,"옮기기"),
+    h("select",{ariaLabel:"옮기기",onchange:e=>{const [b,s]=JSON.parse(e.target.value);move(c.id,b,s);}},
+      [["",""],...Object.entries(S.cats).flatMap(([b,ss])=>[[b,""],...ss.map(s=>[b,s])])].map(([b,s])=>
+        h("option",{value:JSON.stringify([b,s]),textContent:path({big:b,small:s}),selected:c.big===b&&c.small===s}))),
     c.photo&&h("img",{className:"full",src:c.photo,alt:""}),
     h("div",{className:"prob"},"문제: "+PROBLEM),
     parent&&[h("label",null,"여기서 이어졌어요"),cardButton(parent)],
@@ -206,13 +239,12 @@ function cardView(c){
 function render(){
   const [page,a,b]=location.hash.slice(1).split("/");
   const c=S.cards.find(x=>x.id===a);
-  const view= page==="map"?mapView()
-    : page==="new"?formView({big:a?decodeURIComponent(a):"",small:b?decodeURIComponent(b):""})
+  const view= page==="new"?formView({big:a?decodeURIComponent(a):"",small:b?decodeURIComponent(b):""})
     : page==="add"&&c?formView({parent:c})
     : page==="edit"&&c?.mine?formView({old:c})
     : page==="card"&&c?cardView(c)
-    : listView();
-  app.className=["new","add","edit","card"].includes(page)?"narrow":"";
+    : boardView();
+  app.className=["new","add","edit","card"].includes(page)?"narrow":"wide";
   app.replaceChildren(...view.flat(3).filter(Boolean));
   scrollTo(0,0);
 }
