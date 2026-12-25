@@ -146,16 +146,17 @@ button{touch-action:manipulation}
 <footer class="foot"><div class="in"><b>디자인백띵킹</b><span>문제에서 시작하고, 백그라운드는 내려놓고.</span></div></footer>
 <script>
 const KEY="backthinking-v1", COLORS=["#FF5A2C","#3B5BFF","#0E9F6E","#9B4DDB","#D68A00"];
-const PROBLEM="신입생은 호실 배치를 몰라 강의실 앞에서 헤맨다";
+const PROBLEM="이번 달 주제를 정하는 중이에요";
 
-function seed(){
-  const ex=(big,small,title,i)=>({id:"ex"+i,big,small,title,by:"예시",date:"2027-03",example:true,parent:""});
-  const list=[["눈","색","바닥 색 선과 시간표 색을 똑같이"],["눈","색","문 옆에 오늘 수업 카드 끼우기"],["눈","색","층마다 대표 색 정하기"],["눈","빛","수업 있는 방 앞에만 불 켜기"],["다른 감각","촉감","층마다 난간 무늬를 다르게"],["다른 감각","소리","층마다 다른 도착음"],["사람","선배 안내","첫 주에 선배 안내 시간"],["","","건물을 지하철 노선도처럼 그리기"]];
-  return {nick:"",cats:{"눈":["색","빛"],"다른 감각":["촉감","소리","냄새"],"사람":["선배 안내"]},cards:list.map((a,i)=>ex(...a,i)).reverse()};
-}
+function seed(){ return {nick:"",cats:{},cards:[]}; }
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 S=S||seed();
+// 예전 '길 찾기' 예시 카드와 비어 있는 예시 분류 정리
+if(S.cards.some(c=>c.example)){
+  S.cards=S.cards.filter(c=>!c.example);
+  for(const b of ["눈","다른 감각","사람"]) if(S.cats[b]&&!S.cards.some(c=>c.big===b)) delete S.cats[b];
+}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{return false}}
 
 // 화면 상태
@@ -202,7 +203,7 @@ function drop(el,big,small){
 let pick=null, quick="", said="";   // pick: null=전체, ""=분류 안 됨
 function quickBar(){
   const input=h("input",{value:quick,maxLength:40,ariaLabel:"빠른 입력",enterKeyHint:"send",
-    placeholder:(pick?"‘"+pick+"’에 ":"")+"떠오른 방법 한 줄",oninput:e=>{quick=e.target.value;}});
+    placeholder:(pick?"‘"+pick+"’에 ":"")+"주제 후보 한 줄",oninput:e=>{quick=e.target.value;}});
   const nick=S.nick?null:h("input",{placeholder:"닉네임",maxLength:20,ariaLabel:"빠른 닉네임",className:"qnick"});
   const status=h("p",{className:"said",role:"status",textContent:said});
   const send=()=>{
@@ -251,8 +252,8 @@ function boardView(){
   const chip=(text,v)=>h("button",{className:"chip",ariaPressed:String(pick===v),textContent:text,onclick:()=>{pick=v;q="";said="";render();}});
   const count=b=>S.cards.filter(c=>c.big===b).length;
   return [h("section",{className:"hero"},
-      h("div",{className:"over"},"3월의 주제 · 길 찾기"),h("h1",null,PROBLEM),
-      h("p",null,"이 문제를 풀 방법이 떠오르면 아래에 한 줄만 남겨 주세요. 그림이 없어도, 엉뚱해도 괜찮아요."),
+      h("div",{className:"over"},"3월의 주제 · 미정"),h("h1",null,PROBLEM),
+      h("p",null,"다뤄 보고 싶은 주제나 문제가 떠오르면 아래에 한 줄만 남겨 주세요."),
       h("small",null,"아이디어 "+S.cards.length+" · 발전시킨 것 "+chained)),
     h("div",{className:"tools"},
       h("input",{type:"search",placeholder:"아이디어 검색",ariaLabel:"아이디어 검색",value:q,oninput:e=>{q=e.target.value;draw();}}),
@@ -349,7 +350,7 @@ function formView({old,parent,big="",small=""}){
   };
   return [h("button",{className:"back",textContent:"✕ 닫기",onclick:()=>history.back()}),
     h("h1",null,old?"아이디어 고치기":parent?"아이디어 발전시키기":"아이디어 올리기"),
-    h("div",{className:"prob"},parent?"원래 아이디어: "+parent.title:"이 문제에 대해: "+PROBLEM),
+    h("div",{className:"prob"},parent?"원래 아이디어: "+parent.title:PROBLEM),
     h("label",null,"그림 (선택, "+MAX+"장까지)"),thumbs,picker,
     h("label",{className:"check"},ref,"남의 이미지를 참고로 넣었어요"),src,
     h("p",{className:"note"},"얼굴이 나온 사진은 그 사람의 동의를 받고 올려 주세요."),
@@ -373,7 +374,7 @@ function cardView(c){
     h("select",{ariaLabel:"옮기기",onchange:e=>{const [b,x]=JSON.parse(e.target.value);move(c.id,b,x);}},
       [["",""],...Object.entries(S.cats).flatMap(([b,ss])=>[[b,""],...ss.map(x=>[b,x])])].map(([b,x])=>
         h("option",{value:JSON.stringify([b,x]),textContent:path({big:b,small:x}),selected:c.big===b&&c.small===x}))),
-    h("div",{className:"prob"},"문제: "+PROBLEM),
+    h("div",{className:"prob"},PROBLEM),
     parent&&[h("label",null,"이 아이디어에서 출발했어요"),cardButton(parent)],
     kids(c.id).length>0&&[h("label",null,"여기서 발전한 아이디어"),kids(c.id).map(cardButton)],
     h("button",{className:"go",textContent:"이 아이디어 발전시키기",onclick:()=>go("#add/"+c.id)}),
