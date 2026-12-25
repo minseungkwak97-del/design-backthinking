@@ -1,0 +1,63 @@
+/* UI 3종. body[data-ui] 로 바꾼다. 기능과 구조는 같고 모양만 다르다. */
+.uipick{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
+.uipick span{flex:none;font-size:13px;color:var(--sub);font-weight:700}
+.uipick .chip{padding:0 12px}
+
+/* ───── 1. 포스트잇 벽 ───── */
+body[data-ui=postit]{--bg:#f3ecdf;--soft:transparent;--ink:#2b2620;--sub:#5f564a;--line:#d9cdb8;--accent:#ffcf33;--accent-ink:#8a4b00;--tint:#fff3b8;
+  background-image:radial-gradient(#d8ccb4 1px,transparent 1px);background-size:18px 18px}
+[data-ui=postit] .hero{background:#fff;color:var(--ink);border-radius:4px;box-shadow:0 6px 16px #0000001f;transform:rotate(-.6deg);position:relative}
+[data-ui=postit] .hero::before{content:"";position:absolute;top:-9px;left:50%;width:86px;height:20px;margin-left:-43px;background:#e8d9a8cc;transform:rotate(2deg)}
+[data-ui=postit] .hero .over{color:var(--accent-ink)}
+[data-ui=postit] .hero p,[data-ui=postit] .hero small{color:var(--sub)}
+[data-ui=postit] .col{padding:4px 0}
+[data-ui=postit] .cards{columns:2;column-gap:12px;padding:4px 2px}
+[data-ui=postit] .note-card{break-inside:avoid;margin-bottom:12px;border:0;border-radius:3px;background:#fff1a6;box-shadow:0 5px 10px #00000024;transform:rotate(-1.2deg)}
+[data-ui=postit] .col:nth-child(3n+2) .note-card{background:#ffd4cc;transform:rotate(1.1deg)}
+[data-ui=postit] .col:nth-child(3n) .note-card{background:#cdeacb;transform:rotate(-.3deg)}
+[data-ui=postit] .open{padding:14px 12px 6px}
+[data-ui=postit] .acts{flex-wrap:wrap;justify-content:flex-end;padding:0 6px 6px}
+[data-ui=postit] .acts small{flex:1 0 100%;padding-left:6px}
+[data-ui=postit] .acts button{border:0;background:#ffffff99;padding:0 10px}
+[data-ui=postit] .acts button[aria-pressed=true]{background:var(--ink)}
+@media (min-width:800px){[data-ui=postit] .col .cards{columns:1}[data-ui=postit] .board.one .cards{display:block;columns:230px}}
+
+/* ───── 2. 깔끔한 피드 ───── */
+body[data-ui=feed]{--bg:#fff;--soft:transparent;--ink:#191f28;--sub:#4e5968;--line:#e5e8eb;--accent:#1b64da;--accent-ink:#1b64da;--tint:#eef4ff}
+[data-ui=feed] .hero{background:var(--tint);color:var(--ink);border-radius:20px}
+[data-ui=feed] .hero .over{color:var(--accent-ink)}
+[data-ui=feed] .hero p,[data-ui=feed] .hero small{color:var(--sub)}
+[data-ui=feed] input,[data-ui=feed] select{background:#f2f4f6;border-color:transparent}
+[data-ui=feed] input.strong,[data-ui=feed] .qrow input{border:1px solid var(--line);border-radius:99px}
+[data-ui=feed] .qrow button{background:var(--accent);color:#fff;border-radius:99px}
+[data-ui=feed] .board{flex-direction:column;align-items:stretch;overflow:visible;width:100%;max-width:640px;margin:0 auto}
+[data-ui=feed] .col{max-width:none;flex:none;padding:0;border-radius:0}
+[data-ui=feed] .col>h2{margin:16px 0 4px;font-size:18px}
+[data-ui=feed] .board.one .cards,[data-ui=feed] .cards{display:block}
+[data-ui=feed] .note-card{border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;margin:0}
+[data-ui=feed] .open{padding:14px 0 0;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-content:start}
+[data-ui=feed] .open p{grid-column:1;grid-row:1;font-size:17px}
+[data-ui=feed] .open .tag{grid-column:1}
+[data-ui=feed] .open img{grid-column:2;grid-row:1/span 2;width:76px;height:76px;margin:0;border-radius:12px}
+[data-ui=feed] .acts{padding:0 0 8px}
+[data-ui=feed] .acts button{border:0;background:#f2f4f6}
+[data-ui=feed] .acts button[aria-pressed=true]{background:var(--accent);color:#fff}
+[data-ui=feed] .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent)}
+
+/* ───── 3. 전시 포스터 ───── */
+body[data-ui=poster]{--bg:#f4f2ec;--card:#f4f2ec;--soft:transparent;--ink:#0d0d0d;--sub:#3d3d3d;--line:#0d0d0d;--accent:#ff4a1c;--accent-ink:#b32d00;--tint:#f4f2ec}
+[data-ui=poster] *{border-radius:0!important}
+[data-ui=poster] .bar{border-bottom:2px solid var(--ink)}
+[data-ui=poster] .hero{background:var(--accent);color:var(--ink);border:2px solid var(--ink)}
+[data-ui=poster] .hero .over,[data-ui=poster] .hero p,[data-ui=poster] .hero small{color:var(--ink)}
+[data-ui=poster] .hero h1{font-size:clamp(26px,5vw,60px);line-height:1.12;font-weight:900;letter-spacing:-.04em;margin:8px 0}
+[data-ui=poster] .col{padding:0;border-top:4px solid var(--ink)}
+[data-ui=poster] .col>h2{font-size:22px;font-weight:900;margin:8px 0}
+[data-ui=poster] .col{counter-reset:n}
+[data-ui=poster] .note-card{counter-increment:n;border:1.5px solid var(--ink);box-shadow:none;margin-bottom:-1.5px}
+[data-ui=poster] .note-card::before{content:counter(n,decimal-leading-zero);display:block;padding:8px 14px 0;font-size:13px;font-weight:900;color:var(--accent-ink)}
+[data-ui=poster] .open p{font-size:19px;font-weight:900;letter-spacing:-.02em}
+[data-ui=poster] .open img{filter:grayscale(1);max-height:200px}
+[data-ui=poster] .acts button,[data-ui=poster] .chip{border:1.5px solid var(--ink)}
+[data-ui=poster] .qrow button{border:2px solid var(--ink)}
+@media (min-width:800px){[data-ui=poster] .board.one .cards{gap:0}}

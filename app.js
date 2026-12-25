@@ -101,6 +101,17 @@ function zoom(src) {
   d.showModal();
 }
 
+/* ---------- 화면 모양 ---------- */
+const UIS = [["", "기본"], ["postit", "포스트잇"], ["feed", "피드"], ["poster", "포스터"]];
+const UI_KEY = "backthinking-ui";
+function setUI(v, remember) {
+  if (!UIS.some(u => u[0] === v)) v = "";
+  document.body.dataset.ui = v;
+  if (remember) { try { localStorage.setItem(UI_KEY, v); } catch {} }
+}
+const uiPicker = () => h("div", { className: "uipick", role: "group", ariaLabel: "화면 모양" }, h("span", null, "모양"),
+  UIS.map(([v, name]) => h("button", { className: "chip", textContent: name, ariaPressed: String((document.body.dataset.ui || "") === v), onclick: () => { setUI(v, true); render(); } })));
+
 /* ---------- 카드 ---------- */
 function note(c) {
   const t = topicById(c.topic), p = pics(c);
@@ -172,6 +183,7 @@ function boardView(topicId) {
   const count = b => all.filter(c => c.big === b).length;
   return [
     !isNow && h("button", { className: "back", textContent: "‹ 주제 목록", onclick: () => go("#topics") }),
+    uiPicker(),
     h("section", { className: t.name ? "hero named" : "hero" },
       h("div", { className: "over" }, t.month + (isNow ? "의 주제 · " : " 지난 주제 · ") + topicTitle(t)),
       h("h1", null, t.name ? t.problem : "이번 달 주제를 정하는 중이에요"),
@@ -563,5 +575,8 @@ visualViewport?.addEventListener("scroll", lift);
 // 글을 쓰는 동안에는 상단 메뉴를 접어 자리를 만든다
 addEventListener("focusin", e => document.body.classList.toggle("typing", !!e.target.closest(".quick input")));
 addEventListener("focusout", () => document.body.classList.remove("typing"));
+{ let v = new URLSearchParams(location.search).get("ui");
+  if (v === null) { try { v = localStorage.getItem(UI_KEY); } catch {} }
+  setUI(v || ""); }
 render();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
