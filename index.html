@@ -103,6 +103,23 @@ body{background:#FAFAF8}
 label.check{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;margin:12px 0 8px}
 label.check input{width:18px;height:18px}
 .desc{white-space:pre-wrap;margin-top:14px}
+/* 휴대폰 */
+button,a,label{-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation}
+.submit{position:sticky;bottom:0;background:#FAFAF8;padding:6px 0 calc(10px + env(safe-area-inset-bottom))}
+.submit .go{margin-top:4px}
+.vote{min-width:64px;min-height:40px}
+@media (max-width:799px){
+#app,#app.wide{padding:12px 16px 100px}
+.hero{padding:16px 18px;border-radius:18px;margin-bottom:12px}
+.hero h1{font-size:19px;margin:4px 0 8px}
+.stats{gap:14px;margin:0}.stats b{display:inline;font-size:14px;margin-right:4px}
+.hero .cta{display:none}
+.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips .chip{flex:none}
+#app.narrow .chips{flex-wrap:wrap}
+.pick{padding:14px}
+.foot{display:none}
+}
 </style>
 </head>
 <body>
@@ -152,7 +169,7 @@ function move(id,big,small){
 }
 function note(c){
   const n=(c.votes||0);
-  return h("div",{className:"note-card",draggable:true,style:"border-top-color:"+(c.big?color(c.big):"#bbbab3"),
+  return h("div",{className:"note-card",draggable:matchMedia("(pointer:fine)").matches,style:"border-top-color:"+(c.big?color(c.big):"#bbbab3"),
       ondragstart:e=>e.dataTransfer.setData("text/plain",c.id)},
     h("button",{className:"open",onclick:()=>go("#card/"+c.id)},pics(c)[0]&&h("img",{src:pics(c)[0],alt:""}),h("p",null,c.title),
       (c.ref||pics(c).length>1)&&h("small",{className:"tag"},[c.ref?"참고 이미지":"",pics(c).length>1?"그림 "+pics(c).length+"장":""].filter(Boolean).join(" · ")),
@@ -245,6 +262,9 @@ function formView({old,parent,big="",small=""}){
   const src=h("input",{value:old?.source||"",placeholder:"어디서 가져왔는지 (주소나 이름)",ariaLabel:"출처",hidden:!old?.ref,maxLength:200});
   const ref=h("input",{type:"checkbox",checked:!!old?.ref,onchange:e=>{src.hidden=!e.target.checked;}});
   const thumbs=h("div",{className:"thumbs"}), picker=h("div",{className:"picks"});
+  const DRAFT="backthinking-draft", fresh=!old&&!parent;
+  if(fresh){try{const v=JSON.parse(localStorage.getItem(DRAFT));if(v){title.value=v.t||"";desc.value=v.d||"";}}catch{}
+    title.oninput=desc.oninput=()=>{try{localStorage.setItem(DRAFT,JSON.stringify({t:title.value,d:desc.value}));}catch{}};}
   const add=async e=>{
     const files=[...e.target.files]; e.target.value="";
     msg.textContent="";
@@ -295,6 +315,7 @@ function formView({old,parent,big="",small=""}){
     const before=S.cards;
     S.cards=old?S.cards.map(c=>c.id===old.id?card:c):[card,...S.cards];
     if(!save()){S.cards=before;msg.textContent="저장 공간이 부족해요. 그림을 줄이고 다시 올려 주세요.";return;}
+    if(fresh) localStorage.removeItem(DRAFT);
     filter=null;q="";location.replace("#card/"+card.id);
   };
   return [h("button",{className:"back",textContent:"✕ 닫기",onclick:()=>history.back()}),
@@ -306,8 +327,8 @@ function formView({old,parent,big="",small=""}){
     h("label",null,"한 줄 아이디어 (필수)"),title,
     h("label",null,"설명 (선택)"),desc,
     h("label",null,"어디에 넣을까? (건너뛰어도 돼요)"),cats,
-    h("label",null,"닉네임"),nick,msg,
-    h("button",{className:"go",textContent:old?"저장":"올리기",onclick:submit})];
+    h("label",null,"닉네임"),nick,h("div",{className:"submit"},msg,
+    h("button",{className:"go",textContent:old?"저장":"올리기",onclick:submit}))];
 }
 
 function cardView(c){
@@ -346,8 +367,9 @@ function render(){
   app.className=["new","add","edit","card"].includes(page)?"narrow":"wide";
   for(const a of document.querySelectorAll(".bar nav a")) a.ariaCurrent=a.dataset.p===(page||"")?"page":null;
   app.replaceChildren(...view.flat(3).filter(Boolean));
-  scrollTo(0,0);
+  if(location.hash!==shown){shown=location.hash;scrollTo(0,0);}
 }
+let shown=null;
 addEventListener("hashchange",render);
 render();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
