@@ -120,6 +120,23 @@ button{touch-action:manipulation}
 .pick{padding:14px}
 .foot{display:none}
 }
+/* 빠른 입력 */
+.quick{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid #ecebe6;padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+.qin{max-width:700px;margin:auto}
+.qrow{display:flex;gap:8px;align-items:center}
+.qrow input{flex:1;min-width:0;border:2px solid #1b1b1f}
+.qrow a{flex:none;width:48px;height:48px;display:grid;place-items:center;border:1px solid #dcdbd5;border-radius:14px;text-decoration:none;font-size:20px}
+.qrow button{flex:none;height:48px;padding:0 18px;border-radius:14px;background:#FF5A2C;font-weight:800}
+.qnick{margin-bottom:6px;padding:9px 14px}
+.said{font-size:13px;color:#C93D12;font-weight:700;padding:0 4px 4px}.said:empty{display:none}
+.hero small{color:#b9b9c0}.hero p{margin-bottom:8px;font-size:14px}
+#app.wide{padding-bottom:150px}
+.foot{padding-bottom:130px}
+@media (max-width:799px){
+.board{flex-direction:column;align-items:stretch;overflow:visible}
+.col{flex:none;width:100%;max-width:none}
+#app.wide{padding-bottom:150px}
+}
 </style>
 </head>
 <body>
@@ -158,11 +175,11 @@ const kids=id=>S.cards.filter(c=>c.parent===id);
 const pics=c=>c.photos||(c.photo?[c.photo]:[]);
 function cardButton(c){
   return h("button",{className:"card",onclick:()=>go("#card/"+c.id)},
-    h("div",null,h("small",null,path(c)),h("p",null,c.title),h("small",null,c.by+" · 이어 붙임 "+kids(c.id).length)),
+    h("div",null,h("small",null,path(c)),h("p",null,c.title),h("small",null,c.by+" · 발전 "+kids(c.id).length)),
     pics(c)[0]&&h("img",{src:pics(c)[0],alt:""}));
 }
 
-let boardX=0, sort="new";
+let sort="new";
 function move(id,big,small){
   const c=S.cards.find(x=>x.id===id); if(!c) return;
   c.big=big; c.small=small; save(); render();
@@ -173,8 +190,8 @@ function note(c){
       ondragstart:e=>e.dataTransfer.setData("text/plain",c.id)},
     h("button",{className:"open",onclick:()=>go("#card/"+c.id)},pics(c)[0]&&h("img",{src:pics(c)[0],alt:""}),h("p",null,c.title),
       (c.ref||pics(c).length>1)&&h("small",{className:"tag"},[c.ref?"참고 이미지":"",pics(c).length>1?"그림 "+pics(c).length+"장":""].filter(Boolean).join(" · ")),
-      h("small",null,c.by+(kids(c.id).length?" · 이어 붙임 "+kids(c.id).length:""))),
-    h("button",{className:"vote",ariaPressed:String(!!c.voted),textContent:"+1"+(n?"  "+n:""),onclick:()=>{
+      h("small",null,c.by+(kids(c.id).length?" · 발전 "+kids(c.id).length:""))),
+    h("button",{className:"vote",ariaPressed:String(!!c.voted),textContent:"👍 좋아요"+(n?" "+n:""),onclick:()=>{
       c.voted=!c.voted; c.votes=n+(c.voted?1:-1); save(); render();}}));
 }
 function drop(el,big,small){
@@ -182,59 +199,71 @@ function drop(el,big,small){
   el.ondrop=e=>{e.preventDefault();e.stopPropagation();move(e.dataTransfer.getData("text/plain"),big,small);};
   return el;
 }
+let pick=null, quick="", said="";   // pick: null=전체, ""=분류 안 됨
+function quickBar(){
+  const input=h("input",{value:quick,maxLength:40,ariaLabel:"빠른 입력",enterKeyHint:"send",
+    placeholder:(pick?"‘"+pick+"’에 ":"")+"떠오른 방법 한 줄",oninput:e=>{quick=e.target.value;}});
+  const nick=S.nick?null:h("input",{placeholder:"닉네임",maxLength:20,ariaLabel:"빠른 닉네임",className:"qnick"});
+  const status=h("p",{className:"said",role:"status",textContent:said});
+  const send=()=>{
+    const t=input.value.trim(), n=S.nick||nick.value.trim();
+    if(!t){input.focus();return;}
+    if(!n){status.textContent="처음 한 번만 닉네임을 적어 주세요.";nick.focus();return;}
+    const before=S.cards;
+    S.nick=n;
+    S.cards=[{id:"c"+Date.now(),parent:"",title:t,desc:"",big:pick||"",small:"",photos:[],by:n,date:new Date().toISOString().slice(0,10),mine:true},...S.cards];
+    if(!save()){S.cards=before;status.textContent="저장 공간이 부족해요.";return;}
+    quick="";q="";said="올렸어요 → "+(pick||"분류 안 됨");render();
+    document.querySelector('[aria-label="빠른 입력"]').focus({preventScroll:true});
+  };
+  const enter=e=>{if(e.key==="Enter"&&!e.isComposing)send();};
+  input.onkeydown=enter; if(nick) nick.onkeydown=enter;
+  return h("div",{className:"quick"},h("div",{className:"qin"},status,nick,
+    h("div",{className:"qrow"},h("a",{href:"#new"+(pick?"/"+encodeURIComponent(pick):""),textContent:"📷",ariaLabel:"그림과 함께 쓰기"}),
+      input,h("button",{textContent:"올리기",onclick:send}))));
+}
 function boardView(){
-  const board=h("div",{className:"board",onscroll:e=>{boardX=e.target.scrollLeft;}});
+  const board=h("div",{className:"board"});
   const names=[...Object.keys(S.cats),""];
-  const chained=S.cards.filter(c=>c.parent).length, branches=Object.values(S.cats).flat().length;
-  const stat=(n,t)=>h("span",null,h("b",null,String(n)),t);
+  if(pick!==null&&!names.includes(pick)) pick=null;
+  const chained=S.cards.filter(c=>c.parent).length;
   const draw=()=>{
     const found=S.cards.filter(c=>[c.title,c.by,path(c)].join(" ").toLowerCase().includes(q.toLowerCase()));
     if(sort==="vote") found.sort((a,b)=>(b.votes||0)-(a.votes||0));
-    board.replaceChildren(...names.map(b=>{
+    const shown=names.filter(b=>(q||pick===null||b===pick)&&(!q||found.some(c=>c.big===b)));
+    const cols=shown.map(b=>{
       const mine=found.filter(c=>c.big===b), subs=b?S.cats[b]:[];
       return drop(h("section",{className:"col"},
         h("h2",{style:b?"color:"+color(b):""},(b||"아직 분류 안 됨")+" "+mine.length),
         mine.filter(c=>!subs.includes(c.small)).map(note),
-        subs.map(s=>{
-          const list=mine.filter(c=>c.small===s);
-          return drop(h("div",{className:"group"},h("h3",null,s),
-            list.length?list.map(note):!q&&h("button",{className:"first",textContent:"＋ 첫 아이디어",
-              onclick:()=>go("#new/"+encodeURIComponent(b)+"/"+encodeURIComponent(s))})),b,s);
+        subs.map(x=>{
+          const list=mine.filter(c=>c.small===x);
+          return (list.length||!q)&&drop(h("div",{className:"group"},h("h3",null,x),
+            list.length?list.map(note):h("button",{className:"first",textContent:"＋ 첫 아이디어",
+              onclick:()=>go("#new/"+encodeURIComponent(b)+"/"+encodeURIComponent(x))})),b,x);
         }),
-        h("button",{className:"add",textContent:"＋ 붙이기",onclick:()=>go("#new/"+encodeURIComponent(b))})),b,"");
-    }),newColumn());
+        h("button",{className:"add",textContent:"＋ 그림과 함께 쓰기",onclick:()=>go("#new/"+encodeURIComponent(b))})),b,"");
+    });
+    if(q&&!cols.length) cols.push(h("p",{className:"note"},"찾는 아이디어가 없어요."));
+    board.replaceChildren(...cols,...(!q&&pick===null?[newColumn()]:[]));
   };
-  const jump=i=>board.children[i].scrollIntoView({behavior:"smooth",inline:"start",block:"nearest"});
   draw();
-  requestAnimationFrame(()=>{board.scrollLeft=boardX;});
+  const chip=(text,v)=>h("button",{className:"chip",ariaPressed:String(pick===v),textContent:text,onclick:()=>{pick=v;q="";said="";render();}});
+  const count=b=>S.cards.filter(c=>c.big===b).length;
   return [h("section",{className:"hero"},
       h("div",{className:"over"},"3월의 주제 · 길 찾기"),h("h1",null,PROBLEM),
-      h("div",{className:"stats"},stat(S.cards.length,"아이디어"),stat(chained,"이어 붙임"),stat(branches,"갈래")),
-      h("a",{className:"cta",href:"#new",textContent:"＋ 아이디어 붙이기"})),
+      h("p",null,"이 문제를 풀 방법이 떠오르면 아래에 한 줄만 남겨 주세요. 그림이 없어도, 엉뚱해도 괜찮아요."),
+      h("small",null,"아이디어 "+S.cards.length+" · 발전시킨 것 "+chained)),
     h("div",{className:"tools"},
-      h("input",{type:"search",placeholder:"아이디어, 닉네임, 분류 검색",ariaLabel:"아이디어 검색",value:q,oninput:e=>{q=e.target.value;draw();}}),
+      h("input",{type:"search",placeholder:"아이디어 검색",ariaLabel:"아이디어 검색",value:q,oninput:e=>{q=e.target.value;draw();}}),
       h("select",{ariaLabel:"정렬",onchange:e=>{sort=e.target.value;draw();}},
-        h("option",{value:"new",textContent:"최신순",selected:sort==="new"}),h("option",{value:"vote",textContent:"+1 많은 순",selected:sort==="vote"}))),
-    h("div",{className:"chips"},names.map((b,i)=>h("button",{className:"chip",textContent:b||"분류 안 됨",onclick:()=>jump(i)}))),
+        h("option",{value:"new",textContent:"최신순",selected:sort==="new"}),h("option",{value:"vote",textContent:"좋아요순",selected:sort==="vote"}))),
+    h("div",{className:"chips"},chip("전체 "+S.cards.length,null),names.map(b=>chip((b||"분류 안 됨")+" "+count(b),b))),
     board,
-    h("p",{className:"note"},"시험판입니다. 올린 내용과 +1은 이 기기의 브라우저에만 저장돼요."),
+    h("p",{className:"note"},"시험판입니다. 올린 내용과 좋아요는 이 기기의 브라우저에만 저장돼요."),
     S.cards.some(c=>c.example)&&h("button",{className:"back",textContent:"예시 카드 모두 지우기",onclick:()=>{S.cards=S.cards.filter(c=>!c.example);save();render();}}),
-    h("a",{className:"fab",href:"#new",textContent:"＋",ariaLabel:"아이디어 올리기"})];
+    quickBar()];
 }
-function aboutView(){
-  const box=(t,p)=>h("div",{className:"box"},h("b",null,t),h("p",null,p));
-  const list=items=>h("ul",{className:"box"},items.map(t=>h("li",null,t)));
-  return [h("section",{className:"hero"},h("div",{className:"over"},"동아리 소개"),h("h1",null,"문제에서 시작하고, 백그라운드는 내려놓고."),
-      h("p",null,"산업디자인학과 1–4학년이 가볍게 아이디어를 내고, 남기고, 다시 꺼내 쓰는 동아리입니다.")),
-    h("h2",null,"이렇게 생각해요"),
-    h("div",{className:"grid"},box("1. 문제 찾기","직접 겪고 관찰합니다."),box("2. 문제 정하기","누가, 언제, 무엇 때문에 불편한지 한 문장으로 씁니다."),
-      box("3. 백띵킹","학년, 전공, 실력, “원래 이렇다”를 내려놓고 생각합니다."),box("4. 문제로 돌아오기","그 문제가 정말 풀리는지 확인합니다.")),
-    h("h2",null,"이렇게 모여요"),
-    list(["격주 90분, 한 달에 주제 하나","5명씩, 학년을 섞어서","첫째 모임은 겪고 아이디어 내기, 둘째 모임은 종이로 만들어 확인하기","포트폴리오 심사와 의무 과제는 없습니다"]),
-    h("h2",null,"아이디어 사용 규칙"),
-    list(["쓰기 전에 낸 사람에게 먼저 묻습니다","허락받고 쓰면 이름과 카드를 표기합니다","조에서 낸 아이디어는 조원 모두에게 묻습니다","낸 사람은 언제든 카드를 내려 달라고 할 수 있습니다"])];
-}
-
 function newColumn(){
   const i=h("input",{placeholder:"새 대주제",maxLength:12,ariaLabel:"새 대주제 칸"});
   const add=()=>{const v=i.value.trim(); if(v){S.cats[v]??=[];save();render();}};
@@ -319,7 +348,7 @@ function formView({old,parent,big="",small=""}){
     filter=null;q="";location.replace("#card/"+card.id);
   };
   return [h("button",{className:"back",textContent:"✕ 닫기",onclick:()=>history.back()}),
-    h("h1",null,old?"아이디어 고치기":parent?"이어 붙이기":"아이디어 올리기"),
+    h("h1",null,old?"아이디어 고치기":parent?"아이디어 발전시키기":"아이디어 올리기"),
     h("div",{className:"prob"},parent?"원래 아이디어: "+parent.title:"이 문제에 대해: "+PROBLEM),
     h("label",null,"그림 (선택, "+MAX+"장까지)"),thumbs,picker,
     h("label",{className:"check"},ref,"남의 이미지를 참고로 넣었어요"),src,
@@ -345,9 +374,9 @@ function cardView(c){
       [["",""],...Object.entries(S.cats).flatMap(([b,ss])=>[[b,""],...ss.map(x=>[b,x])])].map(([b,x])=>
         h("option",{value:JSON.stringify([b,x]),textContent:path({big:b,small:x}),selected:c.big===b&&c.small===x}))),
     h("div",{className:"prob"},"문제: "+PROBLEM),
-    parent&&[h("label",null,"여기서 이어졌어요"),cardButton(parent)],
-    kids(c.id).length>0&&[h("label",null,"이 아이디어를 이어 붙인 것"),kids(c.id).map(cardButton)],
-    h("button",{className:"go",textContent:"이어 붙이기",onclick:()=>go("#add/"+c.id)}),
+    parent&&[h("label",null,"이 아이디어에서 출발했어요"),cardButton(parent)],
+    kids(c.id).length>0&&[h("label",null,"여기서 발전한 아이디어"),kids(c.id).map(cardButton)],
+    h("button",{className:"go",textContent:"이 아이디어 발전시키기",onclick:()=>go("#add/"+c.id)}),
     c.mine&&[h("button",{className:"go sub",textContent:"수정",onclick:()=>go("#edit/"+c.id)}),
       h("button",{className:"go sub",textContent:"삭제",onclick:e=>{
         if(!armed){armed=true;e.target.textContent="한 번 더 누르면 삭제돼요";return;}
