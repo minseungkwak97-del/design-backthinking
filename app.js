@@ -63,6 +63,10 @@ function toast(text, undo) {
   const t = $("#toast");
   t.replaceChildren(h("span", null, text), undo && h("button", { textContent: "되돌리기", onclick: () => { t.hidden = true; undo(); } }) || "");
   t.hidden = false;
+  requestAnimationFrame(() => {
+    const bar = $(".quick");
+    t.style.bottom = bar ? innerHeight - bar.getBoundingClientRect().top + 8 + "px" : "";
+  });
   toastTimer = setTimeout(() => { t.hidden = true; }, undo ? 7000 : 3000);
 }
 
@@ -104,11 +108,12 @@ function note(c) {
     h("button", { className: "open", onclick: () => go("#card/" + c.id) },
       p[0] && h("img", { src: p[0], alt: "", loading: "lazy" }),
       h("p", null, c.title),
-      (c.ref || p.length > 1) && h("small", { className: "tag" }, [c.ref ? "참고 이미지" : "", p.length > 1 ? "그림 " + p.length + "장" : ""].filter(Boolean).join(" · ") + " · "),
-      h("small", null, byline(c))),
+      (c.ref || p.length > 1) && h("small", { className: "tag" }, [c.ref ? "참고 이미지" : "", p.length > 1 ? "그림 " + p.length + "장" : ""].filter(Boolean).join(" · "))),
     h("div", { className: "acts" },
+      h("small", null, byline(c)),
       h("button", { className: "keep", ariaPressed: String(!!c.saved), textContent: c.saved ? "담음" : "담기", onclick: () => keep(c) }),
       h("button", { className: "vote", ariaPressed: String(!!c.liked), textContent: "👍 " + (c.likes || "좋아요"), onclick: () => like(c) })));
+  el.dataset.id = c.id;
   el.style.borderTopColor = color(t, c.big);
   el.ondragstart = e => e.dataTransfer.setData("text/plain", c.id);
   return el;
@@ -200,6 +205,8 @@ function quickBar(t) {
     if (!mutate(() => { S.nick = name; S.cards.unshift(card); }, "올렸어요 → " + (card.big || (Object.keys(t.cats).length ? "분류 안 됨" : "보드")), true)) return;
     quick = ""; q = ""; render();
     $('[aria-label="빠른 입력"]').focus({ preventScroll: true });
+    const added = $('[data-id="' + card.id + '"]');
+    if (added) { added.classList.add("flash"); added.scrollIntoView({ block: "center" }); }
   };
   const enter = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); send(); } };
   input.onkeydown = enter;
@@ -350,7 +357,7 @@ function formView({ old, parent, big = "", small = "" }) {
   };
 
   return [
-    h("button", { className: "back", textContent: "✕ 닫기", onclick: () => history.length > 1 ? history.back() : go("#") }),
+    h("button", { className: "back", textContent: "✕ 닫기", onclick: goBack }),
     h("h1", null, old ? "아이디어 고치기" : parent ? "아이디어 발전시키기" : "그림과 함께 쓰기"),
     (parent || t.name) && h("div", { className: "prob" }, parent ? "원래 아이디어: " + parent.title : t.problem),
     h("label", null, "그림 (선택, " + MAX_PICS + "장까지)"), thumbs, picker,
@@ -372,7 +379,7 @@ function topicForm(from) {
   const problem = h("textarea", { ariaLabel: "문제 문장", maxLength: 80, placeholder: "누가, 언제, 무엇 때문에 불편하다", value: card ? card.title : "" });
   const msg = h("p", { className: "msg", role: "alert" });
   return [
-    h("button", { className: "back", textContent: "✕ 닫기", onclick: () => history.back() }),
+    h("button", { className: "back", textContent: "✕ 닫기", onclick: goBack }),
     h("h1", null, "새 주제 정하기"),
     h("p", { className: "meta" }, "지금 주제는 ‘지난 주제’로 남고 카드는 사라지지 않아요."),
     h("label", null, "몇 월"), month,
@@ -510,7 +517,14 @@ function aboutView() {
 }
 
 /* ---------- 화면 전환 ---------- */
-let shown = null;
+let shown = null, depth = 0;
+const scrolls = {};
+history.scrollRestoration = "manual";
+addEventListener("scroll", () => { if (shown !== null) scrolls[shown] = scrollY; }, { passive: true });
+// 누르는 순간의 위치를 적어 둔다 (스크롤 이벤트보다 확실)
+addEventListener("click", () => { if (shown !== null) scrolls[shown] = scrollY; }, true);
+const isList = hash => /^(#?$|#list|#saved|#topics|#board\/)/.test(hash);
+const goBack = () => depth > 0 ? history.back() : go("#");
 function render() {
   let [page = "", a, b] = location.hash.slice(1).split("/");
   const dec = v => { try { return decodeURIComponent(v || ""); } catch { return ""; } };
@@ -529,17 +543,25 @@ function render() {
   else { view = boardView(S.current); nav = "board"; narrow = false; }
   const app = $("#app");
   app.className = narrow ? "narrow" : "";
-  const y = scrollY;
+  const y = scrollY, chipsX = $("#app > .chips")?.scrollLeft || 0;
+  const back = isList(location.hash) ? scrolls[location.hash] || 0 : 0;
   app.replaceChildren(...view.flat(3).filter(Boolean));
+  const chips = $("#app > .chips");
+  if (chips) chips.scrollLeft = chipsX;
   for (const link of document.querySelectorAll(".bar nav a")) link.ariaCurrent = link.dataset.p === nav ? "page" : null;
-  if (location.hash !== shown) { shown = location.hash; scrollTo(0, 0); } else scrollTo(0, y);
+  if (location.hash !== shown) { shown = location.hash; scrollTo(0, back); } else scrollTo(0, y);
 }
-addEventListener("hashchange", () => { $("#zoom").close(); render(); });
+addEventListener("hashchange", () => { depth++; $("#zoom").close(); render(); });
 addEventListener("storage", e => { if (e.key === KEY) { S = load(); render(); } });
 // 휴대폰 키보드가 올라오면 빠른 입력칸을 그 위로
-visualViewport?.addEventListener("resize", () => {
+const lift = () => {
   const bar = $(".quick");
   if (bar) bar.style.bottom = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + "px";
-});
+};
+visualViewport?.addEventListener("resize", lift);
+visualViewport?.addEventListener("scroll", lift);
+// 글을 쓰는 동안에는 상단 메뉴를 접어 자리를 만든다
+addEventListener("focusin", e => document.body.classList.toggle("typing", !!e.target.closest(".quick input")));
+addEventListener("focusout", () => document.body.classList.remove("typing"));
 render();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
