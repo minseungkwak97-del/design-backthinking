@@ -90,6 +90,19 @@ body{background:#FAFAF8}
 :focus-visible{outline:3px solid #3B5BFF;outline-offset:2px}
 .foot{border-top:1px solid #ecebe6;padding:26px 0 40px;font-size:13px;color:#6c6c73}
 @media (min-width:800px){.fab{display:none}}
+/* 카드 형식 */
+.open img{aspect-ratio:auto;max-height:260px;object-fit:cover;object-position:top}
+#app textarea{border:1px solid #dcdbd5}#app input.title{border:2px solid #1b1b1f}
+.tag{display:block;margin-bottom:2px}
+.picks{display:flex;gap:8px}.pick{flex:1;border:1.5px dashed #bbbab3;border-radius:14px;padding:18px;font-weight:700;font-size:14px}
+.picks[hidden]{display:none}
+.thumbs{display:flex;gap:8px;margin-bottom:8px}.thumbs figure{position:relative;width:31%}
+.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.thumbs figcaption{position:absolute;left:6px;bottom:8px;background:#1b1b1f;color:#fff;font-size:11px;border-radius:6px;padding:1px 7px}
+.thumbs figure button{position:absolute;right:4px;top:4px;width:30px;height:30px;border-radius:50%;background:#1b1b1fcc;color:#fff}
+label.check{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;margin:12px 0 8px}
+label.check input{width:18px;height:18px}
+.desc{white-space:pre-wrap;margin-top:14px}
 </style>
 </head>
 <body>
@@ -125,10 +138,11 @@ const color=b=>COLORS[Math.max(0,Object.keys(S.cats).indexOf(b))%COLORS.length];
 const match=(c,f)=>!f||(c.big===f.big&&(f.small===undefined||c.small===f.small));
 const kids=id=>S.cards.filter(c=>c.parent===id);
 
+const pics=c=>c.photos||(c.photo?[c.photo]:[]);
 function cardButton(c){
   return h("button",{className:"card",onclick:()=>go("#card/"+c.id)},
     h("div",null,h("small",null,path(c)),h("p",null,c.title),h("small",null,c.by+" · 이어 붙임 "+kids(c.id).length)),
-    c.photo&&h("img",{src:c.photo,alt:""}));
+    pics(c)[0]&&h("img",{src:pics(c)[0],alt:""}));
 }
 
 let boardX=0, sort="new";
@@ -140,7 +154,8 @@ function note(c){
   const n=(c.votes||0);
   return h("div",{className:"note-card",draggable:true,style:"border-top-color:"+(c.big?color(c.big):"#bbbab3"),
       ondragstart:e=>e.dataTransfer.setData("text/plain",c.id)},
-    h("button",{className:"open",onclick:()=>go("#card/"+c.id)},c.photo&&h("img",{src:c.photo,alt:""}),h("p",null,c.title),
+    h("button",{className:"open",onclick:()=>go("#card/"+c.id)},pics(c)[0]&&h("img",{src:pics(c)[0],alt:""}),h("p",null,c.title),
+      (c.ref||pics(c).length>1)&&h("small",{className:"tag"},[c.ref?"참고 이미지":"",pics(c).length>1?"그림 "+pics(c).length+"장":""].filter(Boolean).join(" · ")),
       h("small",null,c.by+(kids(c.id).length?" · 이어 붙임 "+kids(c.id).length:""))),
     h("button",{className:"vote",ariaPressed:String(!!c.voted),textContent:"+1"+(n?"  "+n:""),onclick:()=>{
       c.voted=!c.voted; c.votes=n+(c.voted?1:-1); save(); render();}}));
@@ -220,50 +235,76 @@ function shrink(file){
 }
 
 // old: 수정할 카드, parent: 이어 붙일 원본
+const MAX=3;
 function formView({old,parent,big="",small=""}){
-  const d={title:old?.title||"",big:old?old.big:parent?parent.big:big,small:old?old.small:parent?parent.small:small,photo:old?.photo||""};
+  const d={big:old?old.big:parent?parent.big:big,small:old?old.small:parent?parent.small:small,photos:old?[...pics(old)]:[]};
   const msg=h("p",{className:"msg",role:"alert"});
   const nick=h("input",{value:S.nick,placeholder:"닉네임",maxLength:20,ariaLabel:"닉네임"});
-  const title=h("textarea",{value:d.title,placeholder:"한 줄이면 충분해요",maxLength:200,ariaLabel:"아이디어"});
-  const preview=h("img",{className:"full",alt:"첨부한 사진",hidden:!d.photo});
-  if(d.photo) preview.src=d.photo;
-  const file=h("input",{type:"file",accept:"image/*",ariaLabel:"사진",onchange:async e=>{
-    if(!e.target.files[0]) return;
-    try{d.photo=await shrink(e.target.files[0]);preview.src=d.photo;preview.hidden=false;msg.textContent="";}
-    catch{msg.textContent="이 사진은 열 수 없어요. 다른 사진을 골라 주세요.";}
-  }});
+  const title=h("input",{value:old?.title||"",placeholder:"예: 바닥 색과 시간표 색 맞추기",maxLength:40,ariaLabel:"한 줄 아이디어",className:"title"});
+  const desc=h("textarea",{value:old?.desc||"",placeholder:"더 하고 싶은 말이 있으면 적어요",maxLength:600,ariaLabel:"설명"});
+  const src=h("input",{value:old?.source||"",placeholder:"어디서 가져왔는지 (주소나 이름)",ariaLabel:"출처",hidden:!old?.ref,maxLength:200});
+  const ref=h("input",{type:"checkbox",checked:!!old?.ref,onchange:e=>{src.hidden=!e.target.checked;}});
+  const thumbs=h("div",{className:"thumbs"}), picker=h("div",{className:"picks"});
+  const add=async e=>{
+    const files=[...e.target.files]; e.target.value="";
+    msg.textContent="";
+    for(const f of files){
+      if(d.photos.length>=MAX){msg.textContent="그림은 "+MAX+"장까지 넣을 수 있어요.";break;}
+      try{d.photos.push(await shrink(f));}catch{msg.textContent="열 수 없는 그림이 있어요. 다른 그림을 골라 주세요.";}
+    }
+    drawPics();
+  };
+  const pick=(text,label,extra)=>{
+    const input=h("input",{type:"file",accept:"image/*",hidden:true,ariaLabel:label,onchange:add,...extra});
+    if(extra.capture) input.setAttribute("capture",extra.capture);
+    return [h("button",{type:"button",className:"pick",textContent:text,onclick:()=>input.click()}),input];
+  };
+  picker.append(...pick("📷 바로 찍기","카메라",{capture:"environment"}),...pick("🖼 앨범에서","앨범",{multiple:true}));
+  function drawPics(){
+    thumbs.replaceChildren(...d.photos.map((p,i)=>h("figure",null,h("img",{src:p,alt:"그림 "+(i+1)}),
+      i===0&&h("figcaption",null,"대표"),
+      h("button",{type:"button",textContent:"✕",ariaLabel:"그림 "+(i+1)+" 빼기",onclick:()=>{d.photos.splice(i,1);drawPics();}}))));
+    picker.hidden=d.photos.length>=MAX;
+  }
+  drawPics();
   const cats=h("div");
   const chip=(text,on,fn)=>h("button",{type:"button",className:"chip",ariaPressed:String(on),textContent:text,onclick:fn});
   const adder=(ph,fn)=>{
     const i=h("input",{placeholder:ph,maxLength:12,ariaLabel:ph,style:"width:150px;padding:8px 14px"});
-    const add=()=>{const v=i.value.trim(); if(v){fn(v);draw();}};
-    i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add();}};
-    return [i,chip("추가",false,add)];
+    const go_=()=>{const v=i.value.trim(); if(v){fn(v);draw();}};
+    i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go_();}};
+    return [i,chip("추가",false,go_)];
   };
   function draw(){
     cats.replaceChildren(
       h("div",{className:"chips"},Object.keys(S.cats).map(b=>chip(b,d.big===b,()=>{d.big=d.big===b?"":b;d.small="";draw();})),
         adder("새 대주제",v=>{S.cats[v]??=[];d.big=v;d.small="";save();})),
-      d.big?h("div",{className:"chips"},S.cats[d.big].map(s=>chip(s,d.small===s,()=>{d.small=d.small===s?"":s;draw();})),
+      d.big?h("div",{className:"chips"},S.cats[d.big].map(x=>chip(x,d.small===x,()=>{d.small=d.small===x?"":x;draw();})),
         adder("새 소주제",v=>{if(!S.cats[d.big].includes(v))S.cats[d.big].push(v);d.small=v;save();})):"");
   }
   draw();
   const submit=()=>{
     const t=title.value.trim(), n=nick.value.trim();
-    if(!n||!t){msg.textContent=!n?"닉네임을 적어 주세요.":"아이디어를 한 줄 적어 주세요.";return;}
+    if(!t||!n){msg.textContent=!t?"한 줄 아이디어를 적어 주세요.":"닉네임을 적어 주세요.";return;}
+    const isRef=ref.checked&&d.photos.length>0;
+    if(isRef&&!src.value.trim()){msg.textContent="참고 이미지는 출처를 적어 주세요.";return;}
     S.nick=n;
-    const card={id:old?.id||"c"+Date.now(),parent:old?old.parent:parent?.id||"",title:t,big:d.big,small:d.small,photo:d.photo,
-      by:old?.by||n,date:old?.date||new Date().toISOString().slice(0,10),mine:true};
+    const card={id:old?.id||"c"+Date.now(),parent:old?old.parent:parent?.id||"",title:t,desc:desc.value.trim(),big:d.big,small:d.small,
+      photos:d.photos,ref:isRef,source:isRef?src.value.trim():"",by:old?.by||n,date:old?.date||new Date().toISOString().slice(0,10),
+      votes:old?.votes||0,voted:!!old?.voted,mine:true};
     const before=S.cards;
     S.cards=old?S.cards.map(c=>c.id===old.id?card:c):[card,...S.cards];
-    if(!save()){S.cards=before;msg.textContent="저장 공간이 부족해요. 사진을 빼고 다시 올려 주세요.";return;}
+    if(!save()){S.cards=before;msg.textContent="저장 공간이 부족해요. 그림을 줄이고 다시 올려 주세요.";return;}
     filter=null;q="";location.replace("#card/"+card.id);
   };
   return [h("button",{className:"back",textContent:"✕ 닫기",onclick:()=>history.back()}),
     h("h1",null,old?"아이디어 고치기":parent?"이어 붙이기":"아이디어 올리기"),
     h("div",{className:"prob"},parent?"원래 아이디어: "+parent.title:"이 문제에 대해: "+PROBLEM),
-    h("label",null,"어떻게 해 볼까?"),title,
-    h("label",null,"사진·낙서 (선택)"),file,preview,
+    h("label",null,"그림 (선택, "+MAX+"장까지)"),thumbs,picker,
+    h("label",{className:"check"},ref,"남의 이미지를 참고로 넣었어요"),src,
+    h("p",{className:"note"},"얼굴이 나온 사진은 그 사람의 동의를 받고 올려 주세요."),
+    h("label",null,"한 줄 아이디어 (필수)"),title,
+    h("label",null,"설명 (선택)"),desc,
     h("label",null,"어디에 넣을까? (건너뛰어도 돼요)"),cats,
     h("label",null,"닉네임"),nick,msg,
     h("button",{className:"go",textContent:old?"저장":"올리기",onclick:submit})];
@@ -275,11 +316,13 @@ function cardView(c){
   return [h("button",{className:"back",textContent:"‹ 보드",onclick:()=>go("#list")}),
     h("div",{className:"over"},path(c)),h("h1",null,c.title),
     h("small",null,c.by+" · "+c.date),
+    pics(c).map((p,i)=>h("img",{className:"full",src:p,alt:"그림 "+(i+1)})),
+    c.ref&&h("small",null,"참고 이미지 · 출처: "+c.source),
+    c.desc&&h("p",{className:"desc"},c.desc),
     h("label",null,"옮기기"),
-    h("select",{ariaLabel:"옮기기",onchange:e=>{const [b,s]=JSON.parse(e.target.value);move(c.id,b,s);}},
-      [["",""],...Object.entries(S.cats).flatMap(([b,ss])=>[[b,""],...ss.map(s=>[b,s])])].map(([b,s])=>
-        h("option",{value:JSON.stringify([b,s]),textContent:path({big:b,small:s}),selected:c.big===b&&c.small===s}))),
-    c.photo&&h("img",{className:"full",src:c.photo,alt:""}),
+    h("select",{ariaLabel:"옮기기",onchange:e=>{const [b,x]=JSON.parse(e.target.value);move(c.id,b,x);}},
+      [["",""],...Object.entries(S.cats).flatMap(([b,ss])=>[[b,""],...ss.map(x=>[b,x])])].map(([b,x])=>
+        h("option",{value:JSON.stringify([b,x]),textContent:path({big:b,small:x}),selected:c.big===b&&c.small===x}))),
     h("div",{className:"prob"},"문제: "+PROBLEM),
     parent&&[h("label",null,"여기서 이어졌어요"),cardButton(parent)],
     kids(c.id).length>0&&[h("label",null,"이 아이디어를 이어 붙인 것"),kids(c.id).map(cardButton)],
