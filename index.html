@@ -61,10 +61,42 @@ label{display:block;font-weight:800;margin:20px 0 8px}
 .add,.first{width:100%;padding:12px;border-radius:12px;border:1.5px dashed #bbbab3;font-size:14px;font-weight:700;margin-top:6px}
 .col.new input{margin-bottom:4px}
 .fab{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;background:#FF5A2C;color:#fff;font-size:30px;display:grid;place-items:center;text-decoration:none;box-shadow:0 6px 16px #ff5a2c66}
+/* site */
+body{background:#FAFAF8}
+.in{max-width:1400px;margin:auto;padding:0 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.bar{position:sticky;top:0;z-index:5;background:#fffffff2;border-bottom:1px solid #ecebe6}
+.bar .in{min-height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;color:inherit;text-decoration:none}
+.brand img{width:30px;height:30px;border-radius:8px}
+.bar nav{display:flex;gap:4px}
+.bar nav a{padding:10px 12px;border-radius:10px;font-size:14px;font-weight:700;color:#6c6c73;text-decoration:none}
+.bar nav a[aria-current]{background:#1b1b1f;color:#fff}
+#app,#app.wide{max-width:1400px;min-height:70dvh;padding:20px 22px 80px;background:none}
+#app.narrow{max-width:600px}
+.hero{background:#1b1b1f;color:#fff;border-radius:24px;padding:30px 28px;margin-bottom:18px}
+.hero .over{color:#FF8A65}.hero h1{font-size:clamp(24px,3.6vw,38px);max-width:22em;margin:8px 0 14px}
+.hero p{color:#d5d5da}
+.stats{display:flex;gap:22px;font-size:13px;color:#b9b9c0;margin-bottom:18px}.stats b{display:block;font-size:24px;color:#fff;line-height:1.2}
+.cta{display:inline-block;background:#FF5A2C;color:#1b1b1f;font-weight:800;text-decoration:none;border-radius:14px;padding:13px 20px}
+.tools{display:flex;gap:8px}.tools input{flex:1;min-width:0}.tools select{width:auto;flex:none}
+#app h2{font-size:20px;margin:32px 0 12px}
+#app .col h2{font-size:16px;margin:2px 4px 10px}
+#app.narrow h1{margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.box{background:#fff;border-radius:16px;padding:18px 20px;list-style-position:inside;box-shadow:0 1px 4px #0001}
+.box p{margin-top:6px;color:#55555b}.box li{padding:4px 0}
+.col{flex:1 0 min(270px,82%);max-width:340px}
+.note-card:hover{box-shadow:0 6px 18px #0000001a}
+:focus-visible{outline:3px solid #3B5BFF;outline-offset:2px}
+.foot{border-top:1px solid #ecebe6;padding:26px 0 40px;font-size:13px;color:#6c6c73}
+@media (min-width:800px){.fab{display:none}}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<header class="bar"><div class="in"><a class="brand" href="#"><img src="icon-192.png" alt="">디자인백띵킹</a>
+<nav><a href="#" data-p="">아이디어 보드</a><a href="#about" data-p="about">동아리 소개</a></nav></div></header>
+<main id="app"></main>
+<footer class="foot"><div class="in"><b>디자인백띵킹</b><span>문제에서 시작하고, 백그라운드는 내려놓고.</span></div></footer>
 <script>
 const KEY="backthinking-v1", COLORS=["#FF5A2C","#3B5BFF","#0E9F6E","#9B4DDB","#D68A00"];
 const PROBLEM="신입생은 호실 배치를 몰라 강의실 앞에서 헤맨다";
@@ -99,7 +131,7 @@ function cardButton(c){
     c.photo&&h("img",{src:c.photo,alt:""}));
 }
 
-let boardX=0;
+let boardX=0, sort="new";
 function move(id,big,small){
   const c=S.cards.find(x=>x.id===id); if(!c) return;
   c.big=big; c.small=small; save(); render();
@@ -121,8 +153,11 @@ function drop(el,big,small){
 function boardView(){
   const board=h("div",{className:"board",onscroll:e=>{boardX=e.target.scrollLeft;}});
   const names=[...Object.keys(S.cats),""];
+  const chained=S.cards.filter(c=>c.parent).length, branches=Object.values(S.cats).flat().length;
+  const stat=(n,t)=>h("span",null,h("b",null,String(n)),t);
   const draw=()=>{
     const found=S.cards.filter(c=>[c.title,c.by,path(c)].join(" ").toLowerCase().includes(q.toLowerCase()));
+    if(sort==="vote") found.sort((a,b)=>(b.votes||0)-(a.votes||0));
     board.replaceChildren(...names.map(b=>{
       const mine=found.filter(c=>c.big===b), subs=b?S.cats[b]:[];
       return drop(h("section",{className:"col"},
@@ -140,14 +175,34 @@ function boardView(){
   const jump=i=>board.children[i].scrollIntoView({behavior:"smooth",inline:"start",block:"nearest"});
   draw();
   requestAnimationFrame(()=>{board.scrollLeft=boardX;});
-  return [h("div",{className:"over"},"3월 · 길 찾기"),h("h1",null,PROBLEM),
-    h("input",{type:"search",placeholder:"아이디어 검색",ariaLabel:"아이디어 검색",value:q,oninput:e=>{q=e.target.value;draw();}}),
+  return [h("section",{className:"hero"},
+      h("div",{className:"over"},"3월의 주제 · 길 찾기"),h("h1",null,PROBLEM),
+      h("div",{className:"stats"},stat(S.cards.length,"아이디어"),stat(chained,"이어 붙임"),stat(branches,"갈래")),
+      h("a",{className:"cta",href:"#new",textContent:"＋ 아이디어 붙이기"})),
+    h("div",{className:"tools"},
+      h("input",{type:"search",placeholder:"아이디어, 닉네임, 분류 검색",ariaLabel:"아이디어 검색",value:q,oninput:e=>{q=e.target.value;draw();}}),
+      h("select",{ariaLabel:"정렬",onchange:e=>{sort=e.target.value;draw();}},
+        h("option",{value:"new",textContent:"최신순",selected:sort==="new"}),h("option",{value:"vote",textContent:"+1 많은 순",selected:sort==="vote"}))),
     h("div",{className:"chips"},names.map((b,i)=>h("button",{className:"chip",textContent:b||"분류 안 됨",onclick:()=>jump(i)}))),
     board,
     h("p",{className:"note"},"시험판입니다. 올린 내용과 +1은 이 기기의 브라우저에만 저장돼요."),
     S.cards.some(c=>c.example)&&h("button",{className:"back",textContent:"예시 카드 모두 지우기",onclick:()=>{S.cards=S.cards.filter(c=>!c.example);save();render();}}),
     h("a",{className:"fab",href:"#new",textContent:"＋",ariaLabel:"아이디어 올리기"})];
 }
+function aboutView(){
+  const box=(t,p)=>h("div",{className:"box"},h("b",null,t),h("p",null,p));
+  const list=items=>h("ul",{className:"box"},items.map(t=>h("li",null,t)));
+  return [h("section",{className:"hero"},h("div",{className:"over"},"동아리 소개"),h("h1",null,"문제에서 시작하고, 백그라운드는 내려놓고."),
+      h("p",null,"산업디자인학과 1–4학년이 가볍게 아이디어를 내고, 남기고, 다시 꺼내 쓰는 동아리입니다.")),
+    h("h2",null,"이렇게 생각해요"),
+    h("div",{className:"grid"},box("1. 문제 찾기","직접 겪고 관찰합니다."),box("2. 문제 정하기","누가, 언제, 무엇 때문에 불편한지 한 문장으로 씁니다."),
+      box("3. 백띵킹","학년, 전공, 실력, “원래 이렇다”를 내려놓고 생각합니다."),box("4. 문제로 돌아오기","그 문제가 정말 풀리는지 확인합니다.")),
+    h("h2",null,"이렇게 모여요"),
+    list(["격주 90분, 한 달에 주제 하나","5명씩, 학년을 섞어서","첫째 모임은 겪고 아이디어 내기, 둘째 모임은 종이로 만들어 확인하기","포트폴리오 심사와 의무 과제는 없습니다"]),
+    h("h2",null,"아이디어 사용 규칙"),
+    list(["쓰기 전에 낸 사람에게 먼저 묻습니다","허락받고 쓰면 이름과 카드를 표기합니다","조에서 낸 아이디어는 조원 모두에게 묻습니다","낸 사람은 언제든 카드를 내려 달라고 할 수 있습니다"])];
+}
+
 function newColumn(){
   const i=h("input",{placeholder:"새 대주제",maxLength:12,ariaLabel:"새 대주제 칸"});
   const add=()=>{const v=i.value.trim(); if(v){S.cats[v]??=[];save();render();}};
@@ -243,8 +298,10 @@ function render(){
     : page==="add"&&c?formView({parent:c})
     : page==="edit"&&c?.mine?formView({old:c})
     : page==="card"&&c?cardView(c)
+    : page==="about"?aboutView()
     : boardView();
   app.className=["new","add","edit","card"].includes(page)?"narrow":"wide";
+  for(const a of document.querySelectorAll(".bar nav a")) a.ariaCurrent=a.dataset.p===(page||"")?"page":null;
   app.replaceChildren(...view.flat(3).filter(Boolean));
   scrollTo(0,0);
 }
