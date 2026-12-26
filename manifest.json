@@ -1,23 +1,17 @@
 {
+ "id": "./",
  "name": "디자인백띵킹",
  "short_name": "백띵킹",
+ "description": "문제에서 시작하는 아이디어 파일철",
  "lang": "ko",
  "start_url": "./",
+ "scope": "./",
  "display": "standalone",
- "background_color": "#FAFAF8",
- "theme_color": "#FAFAF8",
+ "background_color": "#24443c",
+ "theme_color": "#24443c",
  "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any maskable"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any maskable"
-  }
- ]
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+ ],
+ "shortcuts": [{ "name": "카드 넣기", "url": "./#new" }, { "name": "담은 것", "url": "./#saved" }]
 }

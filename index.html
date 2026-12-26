@@ -3,23 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="문제에서 시작하고 백그라운드는 내려놓고. 산업디자인학과 아이디어 보드">
-<meta name="theme-color" content="#ffffff">
+<meta name="description" content="문제에서 시작하고 백그라운드는 내려놓고. 산업디자인학과 아이디어 파일철">
+<meta name="theme-color" content="#24443c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="백띵킹">
 <title>디자인백띵킹</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="themes.css">
 </head>
 <body>
 <header class="bar"><div class="in">
   <a class="brand" href="#"><img src="icon-192.png" alt="">디자인백띵킹</a>
-  <nav aria-label="메뉴"><a href="#" data-p="board">보드</a><a href="#saved" data-p="saved">담은 것</a><a href="#topics" data-p="topics">주제</a><a href="#about" data-p="about">소개</a></nav>
+  <nav aria-label="메뉴">
+    <a href="#" data-p="board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5.5h6.5l2 2.5H21v11z"/></svg>파일철</a>
+    <a href="#saved" data-p="saved"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4.5L6 20z"/></svg>담은 것</a>
+    <button id="add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>넣기</button>
+    <a href="#topics" data-p="topics"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M10 8h4M10 16h4"/></svg>주제</a>
+    <a href="#about" data-p="about"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v6M12 7.5h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>소개</a>
+  </nav>
 </div></header>
 <main id="app"><noscript>이 사이트는 자바스크립트가 필요해요.</noscript></main>
-<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <dialog id="zoom" aria-label="그림 크게 보기"></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
 <script src="app.js"></script>
 </body>
 </html>
