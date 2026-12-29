@@ -247,3 +247,73 @@ ul.box{list-style-position:inside}.box li{padding:4px 0}
 }
 @media (max-width:340px){.cards{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.flap{display:none}.print{transition:none}}
+
+/* ── 화이트보드: 흰 판, 검은 글, 주황은 지금 고른 줄기에만 ── */
+html:has(body.wall){scrollbar-gutter:auto;background:#fff}
+body.wall{height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+body.wall .bar{background:#fff;border-bottom:1px solid #e2e2de}
+body.wall .brand{color:var(--ink)}
+@media(min-width:800px){body.wall .bar nav a,body.wall .bar nav button{color:var(--ink)}body.wall .bar nav a[aria-current]{background:#111;color:#fff}body.wall .bar nav a:not([aria-current]):hover{background:#f0f0ec}}
+body.wall #app{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0 0 calc(var(--nav) + env(safe-area-inset-bottom))}
+body.wall #add{display:none}
+.wallbox{position:relative;height:100%;overflow:hidden}
+.port{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(#d4d4ce 1px,transparent 1.5px);user-select:none;-webkit-user-select:none}
+.port:active{cursor:grabbing}
+.world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.links{position:absolute;overflow:visible;width:1px;height:1px;left:0;top:0;pointer-events:none}
+.links path{fill:none;stroke:#b4b4ac;stroke-width:2.5}
+.links .on{stroke:#ff4b1f;stroke-width:4}
+.links .ghost{stroke:#ff4b1f;stroke-width:3;stroke-dasharray:3 8;stroke-linecap:round}
+.node{position:absolute;left:0;top:0;width:max-content;max-width:200px;padding:10px 14px;background:#fff;border:1.5px solid #111;border-radius:6px;text-align:left;font-size:15px;line-height:1.4;cursor:pointer;-webkit-touch-callout:none}
+.node span,.node b{display:block}
+.node.d0{background:#ff4b1f;border-color:#ff4b1f;color:#111;max-width:260px;padding:16px 22px;text-align:center}
+.node.d0 b{font-size:24px;line-height:1.25;letter-spacing:-.02em}
+.node.d0 small{display:block;color:#111;margin-top:4px}
+.node.d1{background:#111;color:#fff;font-weight:700;font-size:16px}
+.node.pic{width:180px;padding:6px}
+.node.pic img{display:block;width:100%;height:124px;object-fit:cover;border-radius:3px;background:#fff;pointer-events:none}
+.node.sk img{object-fit:contain}
+.node.pic span{padding:6px 6px 2px}
+.node .nb{display:flex;align-items:center;gap:4px;margin-top:4px;color:inherit;font-weight:700}
+.node.pic .nb{padding:0 6px 2px}
+.node .nb .ic{width:16px;height:16px}
+.node .nb i{font-style:normal;font-weight:500;opacity:.75}
+.node.sel{outline:3px solid #ff4b1f;outline-offset:3px;z-index:2}
+.node.d0.sel{outline-color:#111}
+.node.new{box-shadow:0 0 0 8px #ff4b1f40}
+.node.drop{outline:4px dashed #ff4b1f;outline-offset:6px;z-index:2}
+.handle{position:absolute;left:0;top:0;width:44px;height:44px;display:grid;place-items:center;z-index:3;touch-action:none;cursor:crosshair}
+.handle .ic{width:28px;height:28px;padding:5px;border-radius:50%;background:#ff4b1f;color:#111;stroke-width:2.5}
+.ntools{position:absolute;left:0;top:0;z-index:4;display:flex;background:#111;color:#fff;border-radius:8px;padding:0 4px}
+.ntools button{display:flex;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:0 10px;justify-content:center;font-weight:700;white-space:nowrap}
+.ntools button[aria-pressed=true]{color:#ff8a66}
+.wtop{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;z-index:4;pointer-events:none;max-width:calc(100% - 180px)}
+.wtop select{pointer-events:auto;min-width:0;min-height:44px;max-width:100%;padding:0 10px;background:#fff;border:1px solid #d4d4ce;border-radius:8px;font-weight:700;font-size:16px;text-overflow:ellipsis}
+.wtop small{flex:none}
+.wside{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:4;display:flex;background:#fff;border:1px solid #d4d4ce;border-radius:8px}
+.wb{width:44px;height:44px;display:grid;place-items:center;flex:none;color:var(--ink)}
+.wside .wb.pc{display:none}
+.wcomp{position:absolute;left:50%;bottom:16px;width:min(640px,calc(100% - 24px));translate:-50% 0;z-index:5;background:#fff;border:1.5px solid #111;border-radius:12px;padding:4px 8px 8px}
+.wcomp.edit{border-color:#ff4b1f}
+.wto{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;min-height:40px;padding-left:8px}
+.wto span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wto button{flex:none;min-height:44px;margin:-2px 0;padding:0 8px;font-weight:700;color:var(--accent-ink)}
+.wrow{display:flex;gap:4px;align-items:center}
+.wcomp input,.padfoot input{width:100%;min-height:44px;border:0;background:#f1f1ed;border-radius:8px;padding:0 12px;font-size:16px}
+.wcomp input::placeholder,.padfoot input::placeholder{color:#66665f}
+.wnick{margin-bottom:6px}
+.wline{flex:1;min-width:0}
+.wcomp .send{flex:none;min-height:44px;padding:0 16px;margin-left:4px;border-radius:8px;background:#ff4b1f;color:#111;font-weight:800}
+#pad{margin:auto;border:0;border-radius:12px;padding:12px;width:min(720px,96vw);max-width:none;max-height:none;background:#fff;color:var(--ink)}
+#pad::backdrop{background:#0009}
+.padtop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding-left:4px}
+.padtop b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.padtop button,.pens button{min-height:44px;padding:0 12px;font-weight:700;flex:none}
+.pens{display:flex;gap:2px;margin-bottom:8px}
+.pens button[aria-pressed=true]{background:#111;color:#fff;border-radius:8px}
+.pens .wb{margin-left:auto;padding:0}
+#pad canvas{display:block;width:100%;aspect-ratio:4/3;border:1.5px solid #111;border-radius:6px;touch-action:none;cursor:crosshair}
+.padfoot{display:grid;gap:8px;margin-top:10px}.padfoot .go{margin:0}
+@media(min-width:800px){.wside .wb.pc{display:grid}}
+@media(max-width:799px){body.wall .wcomp{bottom:8px}#pad{margin:auto 0 0;width:100%;border-radius:14px 14px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
+.wcomp input:focus-visible,.padfoot input:focus-visible{outline:2px solid #111;outline-offset:0}

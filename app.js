@@ -1,7 +1,7 @@
 "use strict";
 // 디자인백띵킹 — 시험판. 데이터는 이 기기(localStorage)에만 저장된다.
 const DEMO = new URLSearchParams(location.search).has("demo"); // ?demo = 보기용 예시. 내 데이터와 따로 저장
-const KEY = DEMO ? "backthinking-demo" : "backthinking-v2", OLD = "backthinking-v1", DRAFT = "backthinking-draft", SEEN = "backthinking-seen";
+const KEY = DEMO ? "backthinking-demo2" : "backthinking-v2", OLD = "backthinking-v1", DRAFT = "backthinking-draft", SEEN = "backthinking-seen";
 const COLORS = ["#c93d12", "#3b5bff", "#087a55", "#8a3fc4", "#8f6200"];
 const MAX_PICS = 3;
 const PHASES = [["도착·조 편성", 10], ["소개·규칙", 15], ["겪기", 20], ["문제 정하기", 10], ["아이디어", 20], ["투표·발표", 10], ["마무리", 5]];
@@ -67,7 +67,7 @@ function toast(text, act, label = "되돌리기") {
   t.replaceChildren(h("span", null, text), act && h("button", { textContent: label, onclick: () => { t.hidden = true; act(); } }) || "");
   t.hidden = false;
   requestAnimationFrame(() => {
-    const bar = [...document.querySelectorAll(sheet.open ? ".sheet-foot" : ".quick, .bar nav")].filter(e => e.offsetParent !== null || getComputedStyle(e).position === "fixed" && e.offsetHeight).map(e => e.getBoundingClientRect().top).filter(y => y > innerHeight / 3);
+    const bar = [...document.querySelectorAll(sheet.open ? ".sheet-foot" : ".quick, .wcomp, .bar nav")].filter(e => e.offsetParent !== null || getComputedStyle(e).position === "fixed" && e.offsetHeight).map(e => e.getBoundingClientRect().top).filter(y => y > innerHeight / 3);
     t.style.bottom = bar.length ? innerHeight - Math.min(...bar) + 8 + "px" : "";
   });
   toastTimer = setTimeout(() => { t.hidden = true; }, act ? 7000 : 3000);
@@ -155,7 +155,7 @@ function note(c) {
   const el = h("article", { className: p[0] ? "note-card has-pic" : "note-card", draggable: matchMedia("(pointer:fine)").matches },
     h("button", { className: "open", onclick: () => $("#sheet").open ? swap("#card/" + c.id) : go("#card/" + c.id) },
       p[0] && h("span", { className: "print" }, h("img", { src: p[0], alt: "", loading: "lazy", decoding: "async" })),
-      h("span", { className: "face" }, h("span", { className: "line1" }, c.title),
+      h("span", { className: "face" }, h("span", { className: "line1" }, cardName(c)),
         (c.ref || p.length > 1) && h("small", { className: "tag" }, [c.ref ? "참고 이미지" : "", p.length > 1 ? "그림 " + p.length + "장" : ""].filter(Boolean).join(" · ")))),
     acts(c));
   el.dataset.id = c.id;
@@ -232,7 +232,7 @@ function boardView(topicId) {
       h("header", { className: t.name ? "hero named" : "hero" },
         h("div", { className: "over" }, t.month + (isNow ? "의 주제 · " : " 지난 주제 · ") + topicTitle(t)),
         h("div", { className: "front" },
-          h("h1", null, t.name ? t.problem : "이번 달 주제를 정하는 중이에요"),
+          h("h1", null, t.name ? t.problem || t.name : "이번 달 주제를 정하는 중이에요"),
           h("p", null, t.name ? "풀 방법이 떠오르면 한 줄만 넣어 주세요. 그림이 없어도, 엉뚱해도 괜찮아요." : "다뤄 보고 싶은 문제를 한 줄로 넣어 주세요. 마음에 드는 카드를 꺼내면 주제로 정할 수 있어요."))),
       h("div", { className: "leaf" + (hasCats ? "" : " plain"), style: "--c:" + sheetColor },
         hasCats && h("div", { className: "chips tabs", role: "group", ariaLabel: "분류" }, chip("전체", null), names.map(b => chip(b || "분류 안 됨", b))),
@@ -312,11 +312,11 @@ function neighbors(id) {
 function cardView(c) {
   const t = topicById(c.topic), parent = cardById(c.parent), children = kids(c.id);
   const options = [["", ""], ...Object.entries(t.cats).flatMap(([b, subs]) => [[b, ""], ...subs.map(x => [b, x])])];
-  const request = "안녕하세요! 디자인백띵킹에 올린 ‘" + c.title + "’ 아이디어를 과제나 작업에 써도 될까요? 쓰게 되면 이름을 함께 적을게요.";
+  const request = "안녕하세요! 디자인백띵킹에 올린 ‘" + cardName(c) + "’ 아이디어를 과제나 작업에 써도 될까요? 쓰게 되면 이름을 함께 적을게요.";
   return [
     pics(c).length > 0 && h("div", { className: "shots" }, pics(c).map((p, i) => h("button", { className: "shot", ariaLabel: "그림 " + (i + 1) + " 크게 보기", onclick: () => zoom(p) }, h("img", { src: p, alt: "" })))),
     h("div", { className: "body" },
-      h("h1", { id: "sheet-title", tabIndex: -1 }, c.title),
+      h("h1", { id: "sheet-title", tabIndex: -1 }, cardName(c)),
       h("p", { className: "meta" }, [c.by, c.date.replaceAll("-", "."), c.big ? path(c) : ""].filter(Boolean).join(" · ")),
       c.ref && h("p", { className: "meta" }, "참고 이미지 · 출처: " + c.source),
       c.desc && h("p", { className: "desc" }, c.desc),
@@ -369,12 +369,12 @@ function closeSheet() {
   sheetId = null;
   document.querySelectorAll(".last").forEach(e => e.classList.remove("last"));
   const card = $('#app [data-id="' + id + '"]');
-  if (card) { card.classList.add("last"); card.scrollIntoView({ block: "nearest" }); }
+  if (card) { card.classList.add("last"); if (!W.el?.contains(card)) card.scrollIntoView({ block: "nearest" }); }
   if (card && firstTime("put")) {
     const a = d.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(" + innerHeight * .3 + "px) scale(.94)", opacity: 0 }], { duration: 200, easing: "cubic-bezier(.23,1,.32,1)" });
     a.onfinish = a.oncancel = done;
   } else done();
-  card?.querySelector(".open").focus({ preventScroll: true });
+  (card?.querySelector(".open") || card)?.focus({ preventScroll: true });
 }
 
 /* ---------- 올리기·수정 ---------- */
@@ -458,7 +458,7 @@ function formView({ old, parent, big = "", small = "" }) {
   const submit = () => {
     if (busy) { msg.textContent = "그림을 넣는 중이에요. 잠시만요."; return; }
     const line = title.value.trim(), name = nick.value.trim();
-    if (!line) { msg.textContent = "한 줄 아이디어를 적어 주세요."; title.focus(); return; }
+    if (!line && !d.photos.length) { msg.textContent = "한 줄을 적거나 그림을 넣어 주세요."; title.focus(); return; }
     if (!name) { msg.textContent = "닉네임을 적어 주세요."; nick.focus(); return; }
     const isRef = ref.checked && d.photos.length > 0;
     if (isRef && !source.value.trim()) { msg.textContent = "참고 이미지는 출처를 적어 주세요."; source.focus(); return; }
@@ -477,11 +477,11 @@ function formView({ old, parent, big = "", small = "" }) {
   return [
     h("button", { className: "back", textContent: "✕ 닫기", onclick: goBack }),
     h("h1", null, old ? "아이디어 고치기" : parent ? "아이디어 발전시키기" : "그림과 함께 넣기"),
-    (parent || t.name) && h("div", { className: "prob" }, parent ? "원래 아이디어: " + parent.title : t.problem),
+    (parent || t.name) && h("div", { className: "prob" }, parent ? "원래 아이디어: " + cardName(parent) : t.problem),
     h("label", null, "그림 (선택, " + MAX_PICS + "장까지)"), thumbs, picker,
     h("label", { className: "check" }, ref, "남의 이미지를 참고로 넣었어요"), source,
     h("p", { className: "meta" }, "얼굴이 나온 사진은 동의를 받고 올려 주세요."),
-    h("label", null, "한 줄 아이디어 (필수)"), title,
+    h("label", null, "한 줄 아이디어 (그림이 있으면 비워도 돼요)"), title,
     h("label", null, "설명 (선택)"), desc,
     t.name && [h("label", null, "분류 (건너뛰어도 돼요)"), cats],
     !S.nick && h("label", null, "닉네임"), S.nick ? Object.assign(nick, { hidden: true }) : nick,
@@ -506,7 +506,7 @@ function topicForm(from) {
     h("button", { className: "go", textContent: "이번 달 주제로 정하기", onclick: () => {
       if (!name.value.trim() || !problem.value.trim()) { msg.textContent = "주제 이름과 문제 문장을 모두 적어 주세요."; return; }
       const t = { id: uid("t"), month: month.value.trim() || "이번 달", name: name.value.trim(), problem: problem.value.trim(), cats: {} };
-      if (mutate(() => { S.topics.push(t); S.current = t.id; }, "새 주제를 정했어요", true)) go("#");
+      if (mutate(() => { S.topics.push(t); S.current = t.id; }, "새 주제를 정했어요", true)) { W.topic = null; go("#wall"); }
     } })
   ];
 }
@@ -649,7 +649,7 @@ const remember = () => { if (shown !== null && !$("#sheet").open) scrolls[shown]
 addEventListener("scroll", remember, { passive: true });
 // 누르는 순간의 위치를 적어 둔다 (스크롤 이벤트보다 확실)
 addEventListener("click", remember, true);
-const isList = hash => /^(#?$|#list|#saved|#topics|#board\/)/.test(hash);
+const isList = hash => /^(#?$|#wall|#list|#saved|#topics|#board\/)/.test(hash);
 function go(hash) {
   if (location.hash === hash || (hash === "#" && !location.hash)) { render(); return; }
   history.pushState({ i: ++cur }, "", hash);
@@ -676,13 +676,16 @@ function render(soft) {
   const hash = location.hash;
   if (!(soft && isList(hash) && shown === hash && painted.ver === ver)) paint(hash);
   closeSheet();
+  if (hash === "#wall") wallSync();
 }
 function paint(hash) {
+  if (hash === "#wall" && W.el?.isConnected) { painted.hash = hash; painted.ver = ver; wallSync(); return; }
   let [page = "", a, b] = hash.slice(1).split("/");
   const dec = v => { try { return decodeURIComponent(v || ""); } catch { return ""; } };
   const c = a && cardById(a);
   let view, nav = "", narrow = true;
-  if (page === "new") view = formView({ big: dec(a), small: dec(b) });
+  if (page === "wall") { view = wallView(); nav = "wall"; narrow = false; }
+  else if (page === "new") view = formView({ big: dec(a), small: dec(b) });
   else if (page === "add" && c) view = formView({ parent: c });
   else if (page === "edit" && c?.mine) view = formView({ old: c });
   else if (page === "topic") { view = topicForm(a); nav = "topics"; }
@@ -696,6 +699,7 @@ function paint(hash) {
   app.className = narrow ? "narrow" : "";
   document.body.classList.remove("typing");
   if (narrow || shown !== hash) document.body.classList.remove("adding");
+  document.body.classList.toggle("wall", page === "wall");
   document.body.classList.toggle("form", ["new", "add", "edit", "topic"].includes(page));
   const y = scrollY, chipsX = $(".tabs")?.scrollLeft || 0;
   const back = isList(hash) ? scrolls[hash] || 0 : 0;
@@ -738,7 +742,8 @@ addEventListener("hashchange", () => {
 addEventListener("storage", e => { if (e.key === KEY) { S = load(); ver++; render(); } });
 // 휴대폰 키보드가 올라오면 빠른 입력칸을 그 위로
 const lift = () => {
-  const bar = $(".quick");
+  const bar = $(".quick"), w = $(".wcomp");
+  if (w) { const r = w.parentElement.getBoundingClientRect(), hid = r.bottom - visualViewport.height - visualViewport.offsetTop; w.style.bottom = hid > 0 && visualViewport.scale === 1 ? hid + 8 + "px" : ""; }
   if (bar) bar.style.bottom = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + "px";
 };
 visualViewport?.addEventListener("resize", lift);
@@ -748,7 +753,8 @@ addEventListener("focusin", e => document.body.classList.toggle("typing", !!e.ta
 addEventListener("focusout", () => document.body.classList.remove("typing"));
 $("#add").onclick = startAdd;
 function start() {
-  if (DEMO) document.body.prepend(h("div", { className: "demo" }, h("span", null, "보기용 예시예요"), h("a", { href: "./", textContent: "내 파일철로 가기" })));
+  if (DEMO) document.body.prepend(h("div", { className: "demo" }, h("span", null, "보기용 예시예요"), h("a", { href: "./", textContent: "내 보드로 가기" })));
+  if (!location.hash) { history.replaceState({ i: cur }, "", "#wall"); trail[cur] = "#wall"; } // 처음 화면은 화이트보드
   render();
 }
 if (DEMO && !S.cards.length) {

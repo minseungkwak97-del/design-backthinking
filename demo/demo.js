@@ -2,11 +2,27 @@
 window.demoData = (() => {
   const c = (id, title, big, small, by, likes, x = {}) => ({ id: "d" + id, topic: "d", parent: "", title, desc: "", big, small, photos: [], by, date: "2027-03-0" + (1 + id % 8), likes, ...x });
   const pic = (file, who) => ({ photos: ["demo/" + file], ref: true, source: who + ", 위키미디어 공용 (CC0)" });
-  return { nick: "구경꾼", hintOff: true, current: "d",
+  // 화이트보드 예시: 아령. 그림은 손으로 그린 느낌의 선화
+  const sk = d => ({ sketch: true, photos: ["data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170" width="480" height="340"><rect width="240" height="170" fill="#fff"/><g fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' + d + "</g></svg>")] });
+  const a = (id, parent, title, by, likes, x = {}) => ({ ...c(id, title, "", "", by, likes, x), topic: "a", parent: parent ? "d" + parent : "", mine: true });
+  const wall = [
+    a(21, 0, "던지거나 떨어뜨리면 사람이 다친다", "초코", 6),
+    a(22, 0, "바닥에 두면 굴러간다", "민트", 3),
+    a(23, 0, "무게마다 하나씩 사야 한다", "라떼", 4),
+    a(24, 21, "젤리처럼 말랑한 겉면", "두부", 8, sk('<path d="M34 52c-14 14-16 56 2 70 14 8 34 8 44-2 12-16 12-54-2-68-12-8-34-8-44 0zM164 50c-12 16-14 54 0 70 12 10 34 8 44 0 14-16 14-56 0-70-12-8-32-8-44 0zM88 76c22-3 48-3 70 0M88 98c24 3 46 3 70 0"/><path stroke="#ff4b1f" d="M14 60q-10 26 2 54M226 58q10 28-2 56M50 28q10-8 22 0M178 28q12-8 22 0"/>')),
+    a(25, 24, "재질은 실리콘? 고무?", "보리", 2),
+    a(26, 24, "누르면 손 모양대로 들어간다", "호두", 5),
+    a(27, 21, "속에 모래를 넣어 퍽 떨어지게", "민트", 4),
+    a(28, 22, "", "라떼", 7, sk('<path d="M30 60l24-24h32l22 24v44l-22 24H54l-24-24zM138 62l22-24h32l22 24v42l-22 24h-32l-22-24zM108 74h30M108 94h30M8 130h224"/><path stroke="#ff4b1f" d="M54 146h32M160 146h32"/>')),
+    a(29, 28, "벽에 붙여 세워 두기", "초코", 1),
+    a(30, 23, "물을 채워 무게 바꾸기", "보리", 9, sk('<path d="M66 40h96c14 0 20 10 20 22v68c0 14-8 20-20 20H66c-14 0-20-8-20-20V62c0-14 8-22 20-22zM98 40V20h32v20M182 76h20c10 0 14 6 14 14v22c0 10-6 14-14 14h-20"/><path stroke="#ff4b1f" d="M48 96c18-12 30 10 48 0s30 10 48 0 26 6 36 0M150 14c10-12 24-6 26 4"/>')),
+    a(31, 30, "여행 갈 때는 비워서 가볍게", "두부", 3)];
+  return { nick: "구경꾼", hintOff: true, current: "a",
     topics: [
       { id: "d0", month: "4월", name: "기다림", problem: "엘리베이터를 기다리는 동안 얼마나 남았는지 몰라 답답하다", cats: {} },
-      { id: "d", month: "5월", name: "비 오는 날", problem: "비 오는 날 걸어서 등교하면 신발과 우산이 젖어 하루 종일 불편하다", cats: { "신발": ["덮개", "말리기"], "우산": ["보관"], "길": [] } }],
-    cards: [
+      { id: "d", month: "5월", name: "비 오는 날", problem: "비 오는 날 걸어서 등교하면 신발과 우산이 젖어 하루 종일 불편하다", cats: { "신발": ["덮개", "말리기"], "우산": ["보관"], "길": [] } },
+      { id: "a", month: "6월", name: "아령", problem: "", cats: {} }],
+    cards: [...wall.reverse(),
       c(1, "발목만 접어 넣는 납작한 장화", "신발", "덮개", "초코", 7, { ...pic("boot.jpg", "David Ring"), desc: "장화는 비가 그치면 짐이 된다.\n발목 부분이 접혀서 가방 옆주머니에 들어가면 하루 종일 들고 다닐 수 있을 것 같다." }),
       c(2, "젖은 우산 물을 모으는 손잡이 컵", "우산", "보관", "라떼", 5, { ...pic("umbrella.jpg", "David Ring"), desc: "거꾸로 세우면 물이 손잡이 쪽 컵에 모인다." }),
       c(3, "실기실 앞 신발 건조대", "신발", "말리기", "민트", 9, { ...pic("boots.jpg", "Haogenarchive"), mine: true }),

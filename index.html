@@ -16,8 +16,9 @@
 </head>
 <body>
 <header class="bar"><div class="in">
-  <a class="brand" href="#"><img src="icon-192.png" alt="">디자인백띵킹</a>
+  <a class="brand" href="#wall"><img src="icon-192.png" alt="">디자인백띵킹</a>
   <nav aria-label="메뉴">
+    <a href="#wall" data-p="wall"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v6H9zM9 11 4 6M15 11l5-5M9 13l-5 5M15 13l5 5"/></svg>보드</a>
     <a href="#" data-p="board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5.5h6.5l2 2.5H21v11z"/></svg>파일철</a>
     <a href="#saved" data-p="saved"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4.5L6 20z"/></svg>담은 것</a>
     <button id="add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>넣기</button>
@@ -29,6 +30,7 @@
 <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <dialog id="zoom" aria-label="그림 크게 보기"></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="wall.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
